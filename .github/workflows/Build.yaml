@@ -202,13 +202,24 @@ jobs:
       id: get_date
       run: echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
 
+    - name: Get package version
+      id: get_version
+      run: |
+        set -e -x -o pipefail
+        version=$(grep -m1 '^PKG_VERSION:=' amneziawg/amneziawg-tools/Makefile | cut -d= -f2)
+        if [ -z "$version" ]; then
+          echo "ERROR: PKG_VERSION not found in amneziawg-tools/Makefile" >&2
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
     - name: Create Release and Upload Assets
       uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         files: awgrelease/*
         tag_name: ${{ inputs.firmware_type }}-${{ inputs.openwrt_version }}-${{ inputs.openwrt_arch }}-${{ inputs.openwrt_target }}-${{ inputs.openwrt_subtarget }}-${{ (contains(inputs.openwrt_version, 'snapshot') || contains(inputs.openwrt_version, 'SNAPSHOT')) && 'latest' || 'stable' }}
-        name: 'AmneziaWG for ${{ inputs.firmware_type }}-${{ inputs.openwrt_version }} (${{ inputs.openwrt_arch }})'
+        name: 'AmneziaWG ${{ steps.get_version.outputs.version }} for ${{ inputs.firmware_type }}-${{ inputs.openwrt_version }} (${{ inputs.openwrt_arch }})'
         body: |
           !!!Do not forget to reboot your router after packages installation!!!
           **Build Date:** ${{ steps.get_date.outputs.date }}
